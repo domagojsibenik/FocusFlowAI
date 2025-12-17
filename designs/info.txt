@@ -1,0 +1,36 @@
+# SIGNUP/LOGIN SETUP
+- signup i login, plan je passwordles
+- prilikom signupa upisuje se samo email ili se nastavlja preko google acc
+- na mail se dobiva kod, kad se korisnik registrira dobiva se formular
+- u formular se upisuju se ime i potrebne informacije (nije definirano)
+- te potrebne informacije upisuju se u bazu zajedno s mailom
+- korisnika tretiramo iskljucivo preko maila
+- vazno je da se spomene metoda registracije 
+- metoda registracije mora biti jednaka metodi logina
+- kod logina kao i kod registracije ukoliko je metoda jednaka
+- dobiva se kod koji se autorizira (6 znamenki), dobro izhendlati sigurnost
+- ako je kod dobar i metoda je dobra povuci korisnika u njegov account
+
+# HOME SCREEN
+- bilo bi dobro da odmah radi kao desktop app, ili moze za pocetak biti na webu
+- u gornjem desnom kutu je profile picture i klikom na nju otvara se profile section 
+- u tom sectionu razne informacije vezane za korisnika, plan itd.. - kasnije definirati
+- skroz lijevi stupcasti status bar ajmo reci sadrzi sljedece:
+    ! inbox s taskovima koji se mogu sami stvarati
+    - ili u premium planu dohvacaju se i preko agenata na linkanim platformama
+    - kao sto su gmail, outlook, slack i razno
+    - svaki task neka po defaultu traje pola sata, a pritiskom na task u kalendaru
+    - pored tog taska se otvara modal koji ima datum, vrijeme pocetka i vrijeme trajanja
+    - takoder postoji description i neka postoji ! pritiskom na ! stavlja se naglasak na vaznost taska
+    - neka budu tri razine !, !!, !!! i nek se vrte u krug, kad stisnem
+    - na ! -> !! -> !!! -> !
+    ! upcoming: raspored se uveca na razdoblje od sljedeca 3 dana i mogu se vidjeti obaveze tamo
+    ! all tasks da se vide svi taskovi koji se mogu filtrirati
+- veliki lijepi kalendar vecinom se pokrivati prikaz sucelja aplikacije kao na predloscima
+
+!!!! za pocetak odraditi, login/signup urediti stranicu i home screen, setupati bazu da sve radi
+i da se sprema, da se moze manevrirati taskovima, da radi drag and drop na kalendar da se task moze
+rastezati vertikalno i time mu se povecava vrijeme trajanja 
+
+moguce i integracija sa supabase
+
