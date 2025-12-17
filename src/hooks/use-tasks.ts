@@ -1,21 +1,21 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Task, TaskInsert, TaskUpdate } from '@/lib/supabase/types'
 
 // Pastel colors for tasks
 const TASK_COLORS = [
-  '#93c5fd', // blue
-  '#86efac', // green
-  '#fcd34d', // yellow
-  '#fdba74', // orange
-  '#f9a8d4', // pink
-  '#c4b5fd', // purple
-  '#a5f3fc', // cyan
-  '#fca5a5', // red
-  '#d9f99d', // lime
-  '#e9d5ff', // violet
+  '#bfdbfe', // blue
+  '#bbf7d0', // green
+  '#fde68a', // yellow
+  '#fed7aa', // orange
+  '#fbcfe8', // pink
+  '#ddd6fe', // purple
+  '#cffafe', // cyan
+  '#fecaca', // red
+  '#ecfccb', // lime
+  '#ede9fe', // violet
 ]
 
 function getRandomColor(): string {
@@ -26,7 +26,7 @@ export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const supabase = useMemo(() => createClient(), [])
+  const supabase = createClient()
 
   // Fetch tasks
   const fetchTasks = useCallback(async () => {

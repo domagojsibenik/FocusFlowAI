@@ -313,7 +313,16 @@
 
 /* Drag and drop */
 .calendar-minimal .rbc-addons-dnd .rbc-addons-dnd-resize-ns-anchor {
-  height: 8px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  height: 6px;        /* cijeli donji rub */
+  opacity: 0;         /* sakrije == */
+  cursor: ns-resize;
+
+  z-index: 10;
 }
 
 .calendar-minimal .rbc-addons-dnd-dragged-event {

@@ -47,8 +47,8 @@ export function AppSidebar({ profile }: AppSidebarProps) {
     <Sidebar>
       <SidebarHeader className="border-b border-sidebar-border p-4">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <Image src="/logo.png" alt="planir.ai" width={32} height={32} />
-          <span className="font-semibold text-sidebar-foreground">planir.ai</span>
+          <Image src="/logo.png" alt="planir.ai" width={50} height={32} />
+          <span className="font-semibold text-[#90b493]">planir.ai</span>
         </Link>
       </SidebarHeader>
 

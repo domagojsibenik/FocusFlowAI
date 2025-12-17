@@ -232,8 +232,8 @@ export function TaskCalendar({
         events={events}
         defaultView={Views.WORK_WEEK}
         views={[Views.WORK_WEEK, Views.DAY]}
-        step={30}
-        timeslots={2}
+        step={5}
+        timeslots={12}
         min={new Date(0, 0, 0, 6, 0, 0)}
         max={new Date(0, 0, 0, 22, 0, 0)}
         onEventDrop={handleEventDrop}
