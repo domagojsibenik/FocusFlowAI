@@ -181,12 +181,12 @@ export function TaskCalendar({
     return {
       style: {
         backgroundColor,
-        borderRadius: '6px',
+        borderRadius: '3px',
         border: 'none',
         color: '#1f2937',
         fontSize: '12px',
         padding: '4px 6px',
-        opacity: task.is_completed ? 0.6 : 1,
+        opacity: task.is_completed ? 0.8 : 1,
         boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
       },
     }
