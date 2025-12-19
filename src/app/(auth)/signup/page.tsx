@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { createClient } from '@/lib/supabase/client'
+import { requestSignupOtp } from '@/app/actions/auth'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
@@ -21,14 +22,14 @@ export default function SignupPage() {
     setError(null)
 
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          shouldCreateUser: true,
-        },
-      })
+      // Use secure server action with identity separation
+      const result = await requestSignupOtp(email)
 
-      if (error) throw error
+      if (result.error) {
+        setError(result.error)
+        setIsLoading(false)
+        return
+      }
 
       // Store email for verification page
       sessionStorage.setItem('pendingEmail', email)
