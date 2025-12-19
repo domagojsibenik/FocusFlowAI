@@ -24,7 +24,7 @@
     - takoder postoji description i neka postoji ! pritiskom na ! stavlja se naglasak na vaznost taska
     - neka budu tri razine !, !!, !!! i nek se vrte u krug, kad stisnem
     - na ! -> !! -> !!! -> !
-    ! upcoming: raspored se uveca na razdoblje od sljedeca 3 dana i mogu se vidjeti obaveze tamo
+    ! upcoming: raspored se uveca na razdoblje od sljedeca 5 dana i mogu se vidjeti obaveze tamo
     ! all tasks da se vide svi taskovi koji se mogu filtrirati
 - veliki lijepi kalendar vecinom se pokrivati prikaz sucelja aplikacije kao na predloscima
 

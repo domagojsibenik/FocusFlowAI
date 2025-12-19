@@ -272,8 +272,16 @@
 /* Events */
 .calendar-minimal .rbc-event {
   border: none !important;
-  border-radius: 4px;
-  padding: 2px 4px;
+  padding: 0;
+  transition: all 0.15s ease-in-out;
+  position: relative;
+  z-index: 1;
+}
+
+.calendar-minimal .rbc-event:hover {
+  z-index: 10 !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+  filter: brightness(0.95);
 }
 
 .calendar-minimal .rbc-event-label {
@@ -289,6 +297,16 @@
 /* Remove event overlapping styles */
 .calendar-minimal .rbc-event-overlaps {
   box-shadow: none;
+}
+
+/* Ensure shorter events appear on top */
+.calendar-minimal .rbc-events-container {
+  position: relative;
+}
+
+.calendar-minimal .rbc-event-continues-earlier,
+.calendar-minimal .rbc-event-continues-later {
+  z-index: 2;
 }
 
 /* Toolbar - hidden since we use custom */

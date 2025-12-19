@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Calendar, dateFnsLocalizer, Views, SlotInfo } from 'react-big-calendar'
 import withDragAndDrop, { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 import { format, parse, startOfWeek, getDay, isToday, getWeek } from 'date-fns'
@@ -54,6 +54,37 @@ interface CalendarEvent {
 
 const DnDCalendar = withDragAndDrop<CalendarEvent>(Calendar)
 
+// Helper function to mix primary color with white to create solid opaque pastel
+const mixColorWithWhite = (hex: string, whiteMixPercent: number) => {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+
+  // Mix with white (255, 255, 255)
+  const mixedR = Math.round(r * (1 - whiteMixPercent) + 255 * whiteMixPercent)
+  const mixedG = Math.round(g * (1 - whiteMixPercent) + 255 * whiteMixPercent)
+  const mixedB = Math.round(b * (1 - whiteMixPercent) + 255 * whiteMixPercent)
+
+  // Convert back to hex
+  const toHex = (n: number) => n.toString(16).padStart(2, '0')
+  return `#${toHex(mixedR)}${toHex(mixedG)}${toHex(mixedB)}`
+}
+
+// Helper function to darken a color by mixing with black
+const darkenColor = (hex: string, darkenPercent: number) => {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+
+  // Mix with black (0, 0, 0) - reduce values
+  const darkenedR = Math.round(r * (1 - darkenPercent))
+  const darkenedG = Math.round(g * (1 - darkenPercent))
+  const darkenedB = Math.round(b * (1 - darkenPercent))
+
+  // Convert back to hex
+  const toHex = (n: number) => n.toString(16).padStart(2, '0')
+  return `#${toHex(darkenedR)}${toHex(darkenedG)}${toHex(darkenedB)}`
+}
 
 interface TaskCalendarProps {
   tasks: Task[]
@@ -70,11 +101,20 @@ export function TaskCalendar({
   onSlotSelect,
   draggedTaskId,
 }: TaskCalendarProps) {
-  // Convert tasks to calendar events
+  // Optimistic updates state - stores temporary event updates before backend confirms
+  const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, CalendarEvent>>(new Map())
+
+  // Convert tasks to calendar events, merging with optimistic updates for instant UI feedback
   const events: CalendarEvent[] = useMemo(() => {
     return tasks
       .filter((task) => task.is_scheduled && task.date && task.start_time)
       .map((task) => {
+        // Check if there's an optimistic update for this task
+        const optimisticEvent = optimisticUpdates.get(task.id)
+        if (optimisticEvent) {
+          return optimisticEvent
+        }
+
         const startDate = new Date(`${task.date}T${task.start_time}`)
         const endDate = new Date(startDate.getTime() + task.duration_minutes * 60000)
         return {
@@ -85,7 +125,7 @@ export function TaskCalendar({
           task,
         }
       })
-  }, [tasks])
+  }, [tasks, optimisticUpdates])
 
   const handleEventDrop = useCallback(
     (args: EventInteractionArgs<CalendarEvent>) => {
@@ -97,12 +137,48 @@ export function TaskCalendar({
       const startTime = format(startDate, 'HH:mm:ss')
       const durationMinutes = Math.round((endDate.getTime() - startDate.getTime()) / 60000)
 
-      onTaskUpdate(event.id, {
+      // OPTIMISTIC UPDATE: Immediately update UI with new position
+      const optimisticEvent: CalendarEvent = {
+        ...event,
+        start: startDate,
+        end: endDate,
+        task: {
+          ...event.task,
+          date,
+          start_time: startTime,
+          duration_minutes: durationMinutes,
+        }
+      }
+
+      setOptimisticUpdates(prev => {
+        const next = new Map(prev)
+        next.set(event.id, optimisticEvent)
+        return next
+      })
+
+      // Fire backend update in background
+      Promise.resolve(onTaskUpdate(event.id, {
         date,
         start_time: startTime,
         duration_minutes: durationMinutes,
         is_scheduled: true,
-      })
+      }))
+        .then(() => {
+          // Success: clear optimistic update (backend data will take over)
+          setOptimisticUpdates(prev => {
+            const next = new Map(prev)
+            next.delete(event.id)
+            return next
+          })
+        })
+        .catch(() => {
+          // Error: rollback optimistic update
+          setOptimisticUpdates(prev => {
+            const next = new Map(prev)
+            next.delete(event.id)
+            return next
+          })
+        })
     },
     [onTaskUpdate]
   )
@@ -115,11 +191,48 @@ export function TaskCalendar({
 
       const durationMinutes = Math.round((endDate.getTime() - startDate.getTime()) / 60000)
       const startTime = format(startDate, 'HH:mm:ss')
+      const date = format(startDate, 'yyyy-MM-dd')
 
-      onTaskUpdate(event.id, {
+      // OPTIMISTIC UPDATE: Immediately update UI with new size
+      const optimisticEvent: CalendarEvent = {
+        ...event,
+        start: startDate,
+        end: endDate,
+        task: {
+          ...event.task,
+          date,
+          start_time: startTime,
+          duration_minutes: durationMinutes,
+        }
+      }
+
+      setOptimisticUpdates(prev => {
+        const next = new Map(prev)
+        next.set(event.id, optimisticEvent)
+        return next
+      })
+
+      // Fire backend update in background
+      Promise.resolve(onTaskUpdate(event.id, {
         start_time: startTime,
         duration_minutes: durationMinutes,
-      })
+      }))
+        .then(() => {
+          // Success: clear optimistic update (backend data will take over)
+          setOptimisticUpdates(prev => {
+            const next = new Map(prev)
+            next.delete(event.id)
+            return next
+          })
+        })
+        .catch(() => {
+          // Error: rollback optimistic update
+          setOptimisticUpdates(prev => {
+            const next = new Map(prev)
+            next.delete(event.id)
+            return next
+          })
+        })
     },
     [onTaskUpdate]
   )
@@ -176,18 +289,33 @@ export function TaskCalendar({
   // Custom event styling - use task's random pastel color
   const eventStyleGetter = useCallback((event: CalendarEvent) => {
     const task = event.task
-    const backgroundColor = task.is_completed ? '#e5e7eb' : (task.color || '#93c5fd')
+    const primaryColor = task.color || '#93c5fd'
+    // Create SOLID opaque pastel background by mixing 20% white with primary color for very strong colors
+    const backgroundColor = mixColorWithWhite(primaryColor, 0.20)
+    // Create darker shade for border (30% darker)
+    const borderColor = darkenColor(primaryColor, 0.30)
+
+    // Add diagonal stripes for completed tasks
+    const backgroundImage = task.is_completed
+      ? 'repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255, 255, 255, 0.8) 10px, rgba(255, 255, 255, 0.8) 20px)'
+      : 'none'
 
     return {
       style: {
         backgroundColor,
-        borderRadius: '3px',
-        border: 'none',
-        color: '#1f2937',
-        fontSize: '12px',
-        padding: '4px 6px',
-        opacity: task.is_completed ? 0.8 : 1,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+        backgroundImage,
+        borderLeft: `2px solid ${borderColor}`,
+        borderTop: 'none',
+        borderRight: 'none',
+        borderBottom: 'none',
+        borderTopRightRadius: '4px',
+        borderBottomRightRadius: '4px',
+        borderTopLeftRadius: '0',
+        borderBottomLeftRadius: '0',
+        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+        padding: '0',
+        overflow: 'hidden',
+        cursor: 'pointer'
       },
     }
   }, [])
@@ -198,14 +326,47 @@ export function TaskCalendar({
   // Custom event component - title with priority circle in top right
   const EventComponent = useCallback(({ event }: { event: CalendarEvent }) => {
     const task = event.task
+    const startTime = format(event.start, 'HH:mm')
+    const endTime = format(event.end, 'HH:mm')
+
+    // Create very dark shade of task color for title (75% darker)
+    const primaryColor = task.color || '#93c5fd'
+    const titleColor = darkenColor(primaryColor, 0.75)
+
     return (
-      <div className="relative h-full overflow-hidden p-1">
+      <div className="relative h-full overflow-hidden flex flex-col" style={{
+        fontFamily: 'var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        padding: '3px 4px'
+      }}>
         {task.priority > 0 && (
           <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/80 text-[10px] font-bold text-gray-700">
             {priorityLabels[task.priority]}
           </span>
         )}
-        <span className="block truncate text-[13px] font-semibold leading-tight pr-6">{task.title}</span>
+        <span
+          className="block truncate pr-6"
+          style={{
+            color: titleColor,
+            fontWeight: 500,
+            fontSize: '14px',
+            lineHeight: '1.4',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}
+        >
+          {task.title}
+        </span>
+        <span
+          style={{
+            color: '#6B7280',
+            fontWeight: 500,
+            fontSize: '11px',
+            marginTop: '1px'
+          }}
+        >
+          {startTime} - {endTime}
+        </span>
       </div>
     )
   }, [])
