@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/dashboard/app-sidebar'
 import { Separator } from '@/components/ui/separator'
+import { NalpChat } from '@/components/dashboard/nalp-chat'
 
 export default async function DashboardLayout({
   children,
@@ -40,6 +41,7 @@ export default async function DashboardLayout({
           {children}
         </main>
       </SidebarInset>
+      <NalpChat />
     </SidebarProvider>
   )
 }

@@ -173,6 +173,26 @@ export function useTasks() {
     }
   }, [supabase])
 
+  // Listen for custom task update events (from Nalp or other sources)
+  useEffect(() => {
+    const handleTasksUpdated = (event: Event) => {
+      const customEvent = event as CustomEvent
+      if (customEvent.detail?.task) {
+        // Add the new task directly to the state without refetching
+        setTasks((prev) => {
+          // Check if task already exists
+          if (prev.some(t => t.id === customEvent.detail.task.id)) return prev
+          return [customEvent.detail.task, ...prev]
+        })
+      }
+    }
+
+    window.addEventListener('tasks-updated', handleTasksUpdated)
+    return () => {
+      window.removeEventListener('tasks-updated', handleTasksUpdated)
+    }
+  }, [])
+
   return {
     tasks,
     isLoading,
