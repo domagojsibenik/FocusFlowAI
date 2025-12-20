@@ -230,14 +230,24 @@ export function NalpChat() {
 
   const updateTask = async (taskId: string, updates: Record<string, any>) => {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('tasks')
         .update(updates)
         .eq('id', taskId)
+        .select()
+        .single()
 
       if (error) throw error
+
+      // Dispatch event with the updated task data
+      if (data) {
+        window.dispatchEvent(new CustomEvent('tasks-updated', { detail: { task: data, action: 'update' } }))
+      }
+
+      return data
     } catch (error) {
       console.error('Error updating task:', error)
+      return null
     }
   }
 
@@ -249,8 +259,14 @@ export function NalpChat() {
         .eq('id', taskId)
 
       if (error) throw error
+
+      // Dispatch event with the deleted task ID
+      window.dispatchEvent(new CustomEvent('tasks-updated', { detail: { taskId, action: 'delete' } }))
+
+      return true
     } catch (error) {
       console.error('Error deleting task:', error)
+      return false
     }
   }
 

@@ -177,12 +177,22 @@ export function useTasks() {
   useEffect(() => {
     const handleTasksUpdated = (event: Event) => {
       const customEvent = event as CustomEvent
-      if (customEvent.detail?.task) {
-        // Add the new task directly to the state without refetching
+      const { task, taskId, action } = customEvent.detail || {}
+
+      if (action === 'update' && task) {
+        // Update existing task
+        setTasks((prev) =>
+          prev.map((t) => (t.id === task.id ? task : t))
+        )
+      } else if (action === 'delete' && taskId) {
+        // Remove deleted task
+        setTasks((prev) => prev.filter((t) => t.id !== taskId))
+      } else if (task) {
+        // Add new task (default behavior for CREATE)
         setTasks((prev) => {
           // Check if task already exists
-          if (prev.some(t => t.id === customEvent.detail.task.id)) return prev
-          return [customEvent.detail.task, ...prev]
+          if (prev.some(t => t.id === task.id)) return prev
+          return [task, ...prev]
         })
       }
     }
