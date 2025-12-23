@@ -68,6 +68,8 @@ export function useTasks() {
         color: getRandomColor(),
         labels: [],
         is_scheduled: false,
+        energy_level: 'medium',
+        reschedule_count: 0,
       }
 
       const { data, error } = await supabase

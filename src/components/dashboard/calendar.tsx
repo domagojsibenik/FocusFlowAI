@@ -6,8 +6,17 @@ import withDragAndDrop, { EventInteractionArgs } from 'react-big-calendar/lib/ad
 import { format, parse, startOfWeek, getDay, isToday, getWeek, addWeeks, subWeeks } from 'date-fns'
 import { enUS } from 'date-fns/locale'
 import type { Task } from '@/lib/supabase/types'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Zap, Circle, Coffee } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
@@ -109,6 +118,16 @@ export function TaskCalendar({
   // Optimistic updates state - stores temporary event updates before backend confirms
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, CalendarEvent>>(new Map())
 
+  // Rescue dialog state
+  const [showRescueDialog, setShowRescueDialog] = useState(false)
+  const [pendingDrop, setPendingDrop] = useState<{
+    event: CalendarEvent
+    date: string
+    startTime: string
+    durationMinutes: number
+    rescheduleIncrement: number
+  } | null>(null)
+
   // Convert tasks to calendar events, merging with optimistic updates for instant UI feedback
   const events: CalendarEvent[] = useMemo(() => {
     return tasks
@@ -142,6 +161,40 @@ export function TaskCalendar({
       const startTime = format(startDate, 'HH:mm:ss')
       const durationMinutes = Math.round((endDate.getTime() - startDate.getTime()) / 60000)
 
+      // Check if high-energy task is being scheduled in afternoon (after 15:00)
+      const hour = startDate.getHours()
+      if (event.task.energy_level === 'high' && hour >= 15) {
+        toast.warning('High focus needed! Are you sure you want this during the afternoon slump?', {
+          duration: 4000,
+        })
+      }
+
+      // Check if task is being rescheduled to a future date (procrastination detection)
+      const oldDate = event.task.date ? new Date(event.task.date) : null
+      const newDate = new Date(date)
+      let rescheduleIncrement = 0
+
+      if (oldDate && newDate > oldDate) {
+        // Task is being moved to a future date - increment reschedule_count
+        rescheduleIncrement = 1
+
+        // Check if this will make the task stale (>= 3 reschedules)
+        const currentRescheduleCount = event.task.reschedule_count || 0
+        const newRescheduleCount = currentRescheduleCount + rescheduleIncrement
+        if (newRescheduleCount >= 3) {
+          // Show rescue dialog instead of proceeding with drop
+          setPendingDrop({
+            event,
+            date,
+            startTime,
+            durationMinutes,
+            rescheduleIncrement,
+          })
+          setShowRescueDialog(true)
+          return // Don't proceed with the drop
+        }
+      }
+
       // OPTIMISTIC UPDATE: Immediately update UI with new position
       const optimisticEvent: CalendarEvent = {
         ...event,
@@ -152,6 +205,7 @@ export function TaskCalendar({
           date,
           start_time: startTime,
           duration_minutes: durationMinutes,
+          reschedule_count: (event.task.reschedule_count || 0) + rescheduleIncrement,
         }
       }
 
@@ -162,12 +216,19 @@ export function TaskCalendar({
       })
 
       // Fire backend update in background
-      Promise.resolve(onTaskUpdate(event.id, {
+      const updatePayload: any = {
         date,
         start_time: startTime,
         duration_minutes: durationMinutes,
         is_scheduled: true,
-      }))
+      }
+
+      // Include reschedule_count if incremented
+      if (rescheduleIncrement > 0) {
+        updatePayload.reschedule_count = (event.task.reschedule_count || 0) + rescheduleIncrement
+      }
+
+      Promise.resolve(onTaskUpdate(event.id, updatePayload))
         .then(() => {
           // Success: clear optimistic update (backend data will take over)
           setOptimisticUpdates(prev => {
@@ -295,10 +356,14 @@ export function TaskCalendar({
   const eventStyleGetter = useCallback((event: CalendarEvent) => {
     const task = event.task
     const primaryColor = task.color || '#93c5fd'
-    // Create SOLID opaque pastel background by mixing 20% white with primary color for very strong colors
+
+    // Same bright pastel colors for both light and dark mode
     const backgroundColor = mixColorWithWhite(primaryColor, 0.20)
-    // Create darker shade for border (30% darker)
     const borderColor = darkenColor(primaryColor, 0.30)
+
+    // Check if task is stale (rescheduled 3+ times)
+    const isStale = (task.reschedule_count || 0) >= 3
+    const staleBorderColor = isStale ? '#f97316' : borderColor
 
     // Add diagonal stripes for completed tasks
     const backgroundImage = task.is_completed
@@ -309,7 +374,7 @@ export function TaskCalendar({
       style: {
         backgroundColor,
         backgroundImage,
-        borderLeft: `2px solid ${borderColor}`,
+        borderLeft: isStale ? `3px solid ${staleBorderColor}` : `2px solid ${borderColor}`,
         borderTop: 'none',
         borderRight: 'none',
         borderBottom: 'none',
@@ -338,6 +403,14 @@ export function TaskCalendar({
     const primaryColor = task.color || '#93c5fd'
     const titleColor = darkenColor(primaryColor, 0.75)
 
+    // Energy icon mapping
+    const energyIcons = {
+      high: Zap,
+      medium: Circle,
+      low: Coffee,
+    }
+    const EnergyIcon = energyIcons[task.energy_level || 'medium']
+
     return (
       <div className="relative h-full overflow-hidden flex flex-col" style={{
         fontFamily: 'var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -348,20 +421,23 @@ export function TaskCalendar({
             {priorityLabels[task.priority]}
           </span>
         )}
-        <span
-          className="block truncate pr-6"
-          style={{
-            color: titleColor,
-            fontWeight: 500,
-            fontSize: '14px',
-            lineHeight: '1.4',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis'
-          }}
-        >
-          {task.title}
-        </span>
+        <div className="flex items-center gap-1">
+          <EnergyIcon style={{ width: '12px', height: '12px', color: '#6B7280', flexShrink: 0 }} />
+          <span
+            className="block truncate pr-6"
+            style={{
+              color: titleColor,
+              fontWeight: 500,
+              fontSize: '14px',
+              lineHeight: '1.4',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+          >
+            {task.title}
+          </span>
+        </div>
         <span
           style={{
             color: '#6B7280',
@@ -438,8 +514,68 @@ export function TaskCalendar({
     )
   }, [goToPreviousWeek, goToNextWeek, goToToday])
 
+  // Handle breaking down a stale task
+  const handleBreakdown = useCallback(async () => {
+    if (!pendingDrop) return
+
+    const { event } = pendingDrop
+
+    try {
+      // Call nalp-brain to break down the task
+      const response = await fetch('/api/nalp-brain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'BREAK_DOWN',
+          taskId: event.task.id,
+          taskTitle: event.task.title,
+          taskDescription: event.task.description,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to break down task')
+      }
+
+      toast.success('Task broken down into smaller sub-tasks!')
+      setShowRescueDialog(false)
+      setPendingDrop(null)
+    } catch (error) {
+      console.error('Error breaking down task:', error)
+      toast.error('Failed to break down task. Please try again.')
+    }
+  }, [pendingDrop])
+
+  // Handle proceeding anyway with the stale task
+  const handleProceedAnyway = useCallback(() => {
+    if (!pendingDrop) return
+
+    const { event, date, startTime, durationMinutes, rescheduleIncrement } = pendingDrop
+
+    // Proceed with the original drop
+    const updatePayload: any = {
+      date,
+      start_time: startTime,
+      duration_minutes: durationMinutes,
+      is_scheduled: true,
+      reschedule_count: (event.task.reschedule_count || 0) + rescheduleIncrement,
+    }
+
+    onTaskUpdate(event.id, updatePayload)
+
+    setShowRescueDialog(false)
+    setPendingDrop(null)
+  }, [pendingDrop, onTaskUpdate])
+
+  // Handle canceling the rescue dialog
+  const handleCancelRescue = useCallback(() => {
+    setShowRescueDialog(false)
+    setPendingDrop(null)
+  }, [])
+
   return (
-    <div className="h-full calendar-minimal">
+    <>
+      <div className="h-full calendar-minimal">
       <DnDCalendar
         localizer={localizer}
         events={events}
@@ -476,6 +612,36 @@ export function TaskCalendar({
         }}
         style={{ height: '100%' }}
       />
-    </div>
+      </div>
+
+      {/* Rescue Dialog for Stale Tasks */}
+      <Dialog open={showRescueDialog} onOpenChange={setShowRescueDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Task Postponed Too Many Times</DialogTitle>
+            <DialogDescription>
+              {pendingDrop && (
+                <>
+                  You&apos;ve postponed &quot;{pendingDrop.event.task.title}&quot;{' '}
+                  {pendingDrop.event.task.reschedule_count || 0} times. It might be too overwhelming.
+                  Let Nalp break it down for you?
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={handleCancelRescue}>
+              Cancel
+            </Button>
+            <Button variant="secondary" onClick={handleProceedAnyway}>
+              Reschedule Anyway
+            </Button>
+            <Button onClick={handleBreakdown}>
+              Break It Down
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

@@ -15,12 +15,18 @@ interface Task {
   color: string
   is_completed: boolean
   is_scheduled: boolean
+  energy_level: 'high' | 'medium' | 'low'
+  reschedule_count: number
 }
 
 interface RequestPayload {
-  message: string
-  currentTasks: Task[]
-  currentDate: string
+  message?: string
+  currentTasks?: Task[]
+  currentDate?: string
+  action?: string
+  taskId?: string
+  taskTitle?: string
+  taskDescription?: string | null
 }
 
 interface AIResponse {
@@ -223,7 +229,147 @@ serve(async (req) => {
 
   try {
     // Parse request body
-    const { message, currentTasks, currentDate }: RequestPayload = await req.json()
+    const payload: RequestPayload = await req.json()
+
+    // Handle BREAK_DOWN action
+    if (payload.action === 'BREAK_DOWN') {
+      const { taskId, taskTitle, taskDescription } = payload
+
+      if (!taskId || !taskTitle) {
+        return new Response(
+          JSON.stringify({ error: 'Missing required fields: taskId, taskTitle' }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Create a specialized prompt for breaking down tasks
+      const breakdownPrompt = `You are an AI assistant helping to break down overwhelming tasks into smaller, actionable sub-tasks.
+
+Task to break down:
+Title: ${taskTitle}
+Description: ${taskDescription || 'No description provided'}
+
+INSTRUCTIONS:
+1. Break this task into 3 smaller, immediately actionable sub-tasks
+2. Each sub-task should take no more than 30 minutes
+3. Sub-tasks should be concrete and specific
+4. Return the result as a JSON array
+
+RESPONSE FORMAT (JSON ONLY):
+{
+  "subTasks": [
+    {
+      "title": "First sub-task title",
+      "description": "Brief description",
+      "duration_minutes": 30
+    },
+    {
+      "title": "Second sub-task title",
+      "description": "Brief description",
+      "duration_minutes": 30
+    },
+    {
+      "title": "Third sub-task title",
+      "description": "Brief description",
+      "duration_minutes": 30
+    }
+  ]
+}
+
+Remember: Output ONLY valid JSON. No markdown, no explanations.`
+
+      // Call Gemini API
+      const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: breakdownPrompt }] }],
+          generationConfig: {
+            temperature: 0.5,
+            topK: 40,
+            topP: 0.95,
+            maxOutputTokens: 1024,
+            responseMimeType: 'application/json',
+          },
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Gemini API error: ${response.status}`)
+      }
+
+      const data = await response.json()
+      const aiText = data.candidates[0]?.content?.parts[0]?.text
+
+      if (!aiText) {
+        throw new Error('No response from Gemini API')
+      }
+
+      const cleanedText = aiText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+      const breakdown = JSON.parse(cleanedText)
+
+      // Get Supabase client
+      const supabaseClient = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      )
+
+      // Get the original task to preserve user_id and color
+      const { data: originalTask, error: fetchError } = await supabaseClient
+        .from('tasks')
+        .select('user_id, color')
+        .eq('id', taskId)
+        .single()
+
+      if (fetchError || !originalTask) {
+        throw new Error('Failed to fetch original task')
+      }
+
+      // Delete the original task
+      const { error: deleteError } = await supabaseClient
+        .from('tasks')
+        .delete()
+        .eq('id', taskId)
+
+      if (deleteError) {
+        throw new Error('Failed to delete original task')
+      }
+
+      // Insert the sub-tasks
+      const { error: insertError } = await supabaseClient
+        .from('tasks')
+        .insert(
+          breakdown.subTasks.map((subTask: any) => ({
+            user_id: originalTask.user_id,
+            title: subTask.title,
+            description: subTask.description,
+            duration_minutes: subTask.duration_minutes || 30,
+            priority: 0,
+            color: originalTask.color,
+            is_scheduled: false,
+            is_completed: false,
+            energy_level: 'medium',
+            reschedule_count: 0,
+          }))
+        )
+
+      if (insertError) {
+        throw new Error('Failed to insert sub-tasks')
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, subTasks: breakdown.subTasks }),
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+          },
+        }
+      )
+    }
+
+    // Handle regular chat interface
+    const { message, currentTasks, currentDate } = payload
 
     if (!message || !currentDate) {
       return new Response(

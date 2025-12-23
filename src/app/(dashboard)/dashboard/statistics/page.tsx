@@ -298,6 +298,7 @@ export default function StatisticsPage() {
                     outerRadius={100}
                     paddingAngle={5}
                     dataKey="value"
+                    stroke="none"
                   >
                     {analytics.priorityDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />

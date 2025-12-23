@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Trash2, Calendar, Clock, AlertCircle } from 'lucide-react'
+import { Trash2, Calendar, Clock, AlertCircle, Zap, Circle, Coffee } from 'lucide-react'
 import type { Task, TaskUpdate } from '@/lib/supabase/types'
 
 interface TaskModalProps {
@@ -38,6 +38,7 @@ export function TaskModal({
   const [startTime, setStartTime] = useState('')
   const [durationMinutes, setDurationMinutes] = useState(30)
   const [priority, setPriority] = useState<0 | 1 | 2 | 3>(0)
+  const [energyLevel, setEnergyLevel] = useState<'high' | 'medium' | 'low'>('medium')
 
   useEffect(() => {
     if (task) {
@@ -47,6 +48,7 @@ export function TaskModal({
       setStartTime(task.start_time?.slice(0, 5) || '')
       setDurationMinutes(task.duration_minutes)
       setPriority(task.priority)
+      setEnergyLevel(task.energy_level || 'medium')
     }
   }, [task])
 
@@ -60,6 +62,7 @@ export function TaskModal({
       start_time: startTime ? `${startTime}:00` : null,
       duration_minutes: durationMinutes,
       priority,
+      energy_level: energyLevel,
       is_scheduled: !!(date && startTime),
     })
     onClose()
@@ -176,6 +179,40 @@ export function TaskModal({
                   {formatDuration(mins)}
                 </Button>
               ))}
+            </div>
+          </div>
+
+          {/* Energy Level */}
+          <div>
+            <Label>Energy Level</Label>
+            <div className="mt-1 flex gap-2">
+              <Button
+                variant={energyLevel === 'high' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setEnergyLevel('high')}
+                className="flex-1"
+              >
+                <Zap className="mr-1 h-4 w-4" />
+                High (Deep Work)
+              </Button>
+              <Button
+                variant={energyLevel === 'medium' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setEnergyLevel('medium')}
+                className="flex-1"
+              >
+                <Circle className="mr-1 h-4 w-4" />
+                Medium
+              </Button>
+              <Button
+                variant={energyLevel === 'low' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setEnergyLevel('low')}
+                className="flex-1"
+              >
+                <Coffee className="mr-1 h-4 w-4" />
+                Low (Admin)
+              </Button>
             </div>
           </div>
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { format, parseISO } from 'date-fns'
-import { Clock, Calendar as CalendarIcon } from 'lucide-react'
+import { Clock, Calendar as CalendarIcon, Zap, Circle, Coffee } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card } from '@/components/ui/card'
 import type { Task } from '@/lib/supabase/types'
@@ -30,14 +30,26 @@ export function UpcomingTaskCard({ task, onTaskClick, onTaskToggle }: UpcomingTa
     3: '!!!',
   }
 
+  const energyIcons = {
+    high: Zap,
+    medium: Circle,
+    low: Coffee,
+  }
+
+  const EnergyIcon = energyIcons[task.energy_level || 'medium']
+
   const handleCheckboxChange = (checked: boolean) => {
     onTaskToggle(task.id, checked)
   }
 
+  // Check if task is stale (rescheduled 3+ times)
+  const isStale = (task.reschedule_count || 0) >= 3
+  const borderColor = isStale ? '#f97316' : darkenColor(task.color, 40)
+
   return (
     <Card
       className="p-4 cursor-pointer hover:shadow-md transition-shadow"
-      style={{ borderLeft: `3px solid ${darkenColor(task.color, 40)}` }}
+      style={{ borderLeft: `3px solid ${borderColor}` }}
       onClick={() => onTaskClick(task)}
     >
       <div className="flex items-start gap-3">
@@ -50,6 +62,7 @@ export function UpcomingTaskCard({ task, onTaskClick, onTaskToggle }: UpcomingTa
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
+            <EnergyIcon className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
             <h3 className={`font-medium truncate ${task.is_completed ? 'line-through opacity-60' : ''}`}>
               {task.title}
               {task.priority > 0 && (

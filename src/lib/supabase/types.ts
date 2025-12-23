@@ -22,6 +22,8 @@ export type Task = {
   color: string // hex color for the task
   labels: string[]
   is_scheduled: boolean
+  energy_level: 'high' | 'medium' | 'low' // energy required for task
+  reschedule_count: number // number of times rescheduled to future
   created_at: string
   updated_at: string
 }

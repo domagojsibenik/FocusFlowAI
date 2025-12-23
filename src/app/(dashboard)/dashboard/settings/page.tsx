@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { LogOut, Mail, User } from 'lucide-react'
+import { ThemeSelector } from '@/components/theme-selector'
 
 async function logout() {
   'use server'
@@ -62,6 +63,20 @@ export default async function SettingsPage() {
                 <span className="text-muted-foreground">Email:</span>
                 <span className="font-medium">{profile?.email}</span>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Appearance Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Appearance</CardTitle>
+            <CardDescription>Customize how planir.ai looks on your device</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Theme</label>
+              <ThemeSelector />
             </div>
           </CardContent>
         </Card>

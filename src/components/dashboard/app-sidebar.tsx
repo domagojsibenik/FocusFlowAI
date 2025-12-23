@@ -17,6 +17,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Inbox, Calendar, ListTodo, Settings, BarChart3 } from 'lucide-react'
 import type { Profile } from '@/lib/supabase/types'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 interface AppSidebarProps {
   profile: Profile | null
@@ -95,9 +96,12 @@ export function AppSidebar({ profile }: AppSidebarProps) {
               {profile?.email}
             </p>
           </div>
-          <Link href="/dashboard/settings">
-            <Settings className="h-4 w-4 text-sidebar-foreground/60 hover:text-sidebar-foreground" />
-          </Link>
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <Link href="/dashboard/settings">
+              <Settings className="h-4 w-4 text-sidebar-foreground/60 hover:text-sidebar-foreground" />
+            </Link>
+          </div>
         </div>
       </SidebarFooter>
     </Sidebar>
