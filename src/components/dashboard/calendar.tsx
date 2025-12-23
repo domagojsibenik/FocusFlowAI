@@ -3,9 +3,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Calendar, dateFnsLocalizer, Views, SlotInfo } from 'react-big-calendar'
 import withDragAndDrop, { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
-import { format, parse, startOfWeek, getDay, isToday, getWeek } from 'date-fns'
+import { format, parse, startOfWeek, getDay, isToday, getWeek, addWeeks, subWeeks } from 'date-fns'
 import { enUS } from 'date-fns/locale'
 import type { Task } from '@/lib/supabase/types'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
@@ -101,6 +103,9 @@ export function TaskCalendar({
   onSlotSelect,
   draggedTaskId,
 }: TaskCalendarProps) {
+  // Current date state for week navigation
+  const [currentDate, setCurrentDate] = useState(new Date())
+
   // Optimistic updates state - stores temporary event updates before backend confirms
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, CalendarEvent>>(new Map())
 
@@ -371,10 +376,29 @@ export function TaskCalendar({
     )
   }, [])
 
-  // Custom toolbar with month/week display
+  // Handlers for week navigation
+  const handleNavigate = useCallback((newDate: Date) => {
+    setCurrentDate(newDate)
+  }, [])
+
+  const goToPreviousWeek = useCallback(() => {
+    setCurrentDate(prev => subWeeks(prev, 1))
+  }, [])
+
+  const goToNextWeek = useCallback(() => {
+    setCurrentDate(prev => addWeeks(prev, 1))
+  }, [])
+
+  const goToToday = useCallback(() => {
+    setCurrentDate(new Date())
+  }, [])
+
+  // Custom toolbar with month/week display and navigation
   const CustomToolbar = useCallback(({ date }: { date: Date }) => {
-    const monthName = format(date, 'MMMM', { locale: enUS })
+    const monthName = format(date, 'MMMM yyyy', { locale: enUS })
     const weekNum = getWeek(date, { weekStartsOn: 1 })
+    const isCurrentWeek = getWeek(new Date(), { weekStartsOn: 1 }) === weekNum &&
+                          new Date().getFullYear() === date.getFullYear()
 
     return (
       <div className="mb-4 flex items-center justify-between">
@@ -382,15 +406,45 @@ export function TaskCalendar({
           <h2 className="text-xl font-semibold">{monthName}</h2>
           <span className="text-sm text-muted-foreground">W{weekNum}</span>
         </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={goToPreviousWeek}
+            className="h-8 w-8"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          {!isCurrentWeek && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={goToToday}
+              className="h-8"
+            >
+              Danas
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={goToNextWeek}
+            className="h-8 w-8"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     )
-  }, [])
+  }, [goToPreviousWeek, goToNextWeek, goToToday])
 
   return (
     <div className="h-full calendar-minimal">
       <DnDCalendar
         localizer={localizer}
         events={events}
+        date={currentDate}
+        onNavigate={handleNavigate}
         defaultView={Views.WORK_WEEK}
         views={[Views.WORK_WEEK, Views.DAY]}
         step={5}

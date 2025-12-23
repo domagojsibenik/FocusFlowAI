@@ -15,7 +15,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Inbox, Calendar, ListTodo, Settings } from 'lucide-react'
+import { Inbox, Calendar, ListTodo, Settings, BarChart3 } from 'lucide-react'
 import type { Profile } from '@/lib/supabase/types'
 
 interface AppSidebarProps {
@@ -37,6 +37,11 @@ const menuItems = [
     title: 'All Tasks',
     icon: ListTodo,
     href: '/dashboard/tasks',
+  },
+  {
+    title: 'Statistics',
+    icon: BarChart3,
+    href: '/dashboard/statistics',
   },
 ]
 

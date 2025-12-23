@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { NalpIcon } from './nalp-icon'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { X, Send, Loader2, Trash2 } from 'lucide-react'
@@ -297,10 +297,16 @@ export function NalpChat() {
       {/* Floating Action Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-50 w-16 h-16 rounded-full bg-gradient-to-br from-[#a8d5ba] to-[#7dbfa0] shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 flex items-center justify-center group"
+        className="fixed bottom-6 right-6 z-50 w-16 h-16 rounded-full bg-gradient-to-br from-[#a8d5ba] to-[#7dbfa0] shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 flex items-center justify-center group overflow-hidden"
         aria-label="Open Nalp chat"
       >
-        <NalpIcon className="w-8 h-8 text-white transition-transform group-hover:rotate-12" />
+        <Image
+          src="/nalp.png"
+          alt="Nalp"
+          width={48}
+          height={48}
+          className="transition-transform group-hover:scale-110"
+        />
       </button>
 
       {/* Chat Window */}
@@ -309,8 +315,13 @@ export function NalpChat() {
           {/* Header */}
           <div className="bg-gradient-to-r from-[#a8d5ba] to-[#7dbfa0] p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                <NalpIcon className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center overflow-hidden">
+                <Image
+                  src="/nalp.png"
+                  alt="Nalp"
+                  width={32}
+                  height={32}
+                />
               </div>
               <div>
                 <h3 className="text-white font-semibold text-lg">Nalp</h3>
